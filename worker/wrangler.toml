@@ -5,4 +5,4 @@ compatibility_date = "2025-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "net-usage"
-database_id = "__D1_ID__"
+database_id = "f41c309d-2e86-4b10-b779-0ff634dd4b84"
