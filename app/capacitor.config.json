@@ -1,0 +1,1 @@
+{"appId":"com.khaled.netusage","appName":"استهلاكي","webDir":"www","android":{"allowMixedContent":false},"plugins":{"PushNotifications":{"presentationOptions":["badge","sound","alert"]}}}

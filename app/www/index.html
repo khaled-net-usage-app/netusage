@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#b91c1c">
+<title>استهلاكي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f4f4f2;color:#1c1917;font-size:18px}
+header{background:#b91c1c;color:#fff;padding:14px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:24px;flex:1}
+.logo{width:44px;height:44px;border-radius:50%;background:#fff}
+.out{border:0;border-radius:12px;background:#7f1d1d;color:#fff;font:inherit;padding:8px 12px;display:none}
+#splash{position:fixed;inset:0;z-index:99;background:#f4f7fa;display:flex;align-items:center;justify-content:center;animation:sfade .5s ease 1.6s forwards}
+#splash img{width:min(78vw,340px);animation:pop .9s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes pop{0%{transform:scale(.3) rotate(-10deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes sfade{to{opacity:0;visibility:hidden}}
+main{padding:14px}
+input,textarea,select{font:inherit;width:100%;padding:14px;border:2px solid #d6d3d1;border-radius:14px;background:#fff;color:#1c1917;margin:6px 0}
+button.big{display:block;width:100%;border:0;border-radius:16px;background:#15803d;color:#fff;font:inherit;font-weight:800;font-size:20px;padding:16px;margin:12px 0}
+button.blue{background:#1f4e8c}
+.card{background:#fff;border:3px solid #1f4e8c;border-radius:20px;background:linear-gradient(#e6f1fb,#fdf2d6);padding:16px;margin:12px 0;text-align:center;box-shadow:0 4px 10px #1f4e8c33}
+.card h2{margin:0 0 6px;color:#1f4e8c;font-size:22px}
+.big-n{font-size:40px;font-weight:800;direction:ltr;unicode-bidi:plaintext;color:#1c1917}
+.sub{color:#57534e;font-size:16px}
+.bar{height:22px;background:#e7e5e4;border-radius:999px;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;background:#15803d;border-radius:999px}
+.warn .bar i{background:#e0b13d}.crit .bar i{background:#b91c1c}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e7e5e4}
+.err{color:#b91c1c;font-weight:700;min-height:24px}
+.credit{text-align:center;color:#57534e;font-size:15px;padding:18px 14px 30px;line-height:1.6}
+.credit a{color:#15803d;font-weight:800;text-decoration:none}
+.hide{display:none}
+label{font-weight:700;color:#1f4e8c}
+</style>
+</head>
+<body>
+<div id="splash"><img src="splash.png" alt=""></div>
+<header><img class="logo" src="logo.png" alt=""><h1 id="ttl">استهلاكي</h1><button class="out" id="outb">خروج</button></header>
+<main>
+ <section id="vLogin">
+  <div class="card"><h2>سجّل دخولك</h2><div class="sub">ادخل باسم المستخدم بتاعك</div></div>
+  <label>اسم المستخدم</label><input id="u" autocomplete="username" inputmode="text" dir="ltr">
+  <div id="pinBox" class="hide"><label>الرقم السري</label><input id="p" type="password" autocomplete="current-password" dir="ltr"></div>
+  <div class="err" id="e1"></div>
+  <button class="big" id="go">دخول</button>
+ </section>
+ <section id="vMe" class="hide">
+  <div class="card" id="usageCard">
+   <h2 id="pname"></h2>
+   <div class="sub">المتبقي</div>
+   <div class="big-n" id="left"></div>
+   <div class="bar"><i id="barI"></i></div>
+   <div class="sub" id="usedTxt"></div>
+  </div>
+  <div class="card"><div class="row"><span>ينتهي في</span><b id="exp"></b></div><div class="row"><span>باقي أيام</span><b id="days"></b></div><div class="row" style="border:0"><span>آخر تحديث</span><b id="upd"></b></div></div>
+  <div class="sub" style="text-align:center">الأرقام بتتحدث كل 15 دقيقة تقريبا</div>
+  <div id="notes"></div>
+ </section>
+ <section id="vAdmin" class="hide">
+  <div class="card"><h2>إرسال إشعار</h2></div>
+  <label>لمين؟ (اسم مستخدم، أو فاضي للكل)</label><input id="to" dir="ltr">
+  <label>العنوان</label><input id="mt" value="إشعار من الشبكة">
+  <label>الرسالة</label><textarea id="mb" rows="3"></textarea>
+  <button class="big" id="send">ابعت</button>
+  <div class="err" id="e2"></div>
+  <div class="card"><h2>الأرقام السرية</h2><div class="sub">سطر لكل زبون: اسم المستخدم : الرقم السري</div></div>
+  <textarea id="pins" rows="6" dir="ltr" placeholder="0777:1234"></textarea>
+  <button class="big blue" id="savepins">احفظ</button>
+  <div class="err" id="e3"></div>
+  <div class="card"><h2>الزبائن</h2></div>
+  <div id="list"></div>
+ </section>
+</main>
+<div class="credit">تصميم المهندس خالد<br><a href="tel:01018801968" dir="ltr">01018801968</a></div>
+<script>
+const API=window.API_BASE||"__API__";
+const $=id=>document.getElementById(id);
+let tok=localStorage.tok||"",role=localStorage.role||"";
+async function api(path,body,method){
+  const r=await fetch(API+path,{method:method||(body?"POST":"GET"),headers:{"content-type":"application/json",authorization:"Bearer "+tok},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw Object.assign(new Error(j.error||"error"),{status:r.status});
+  return j;
+}
+function show(v){["vLogin","vMe","vAdmin"].forEach(x=>$(x).classList.toggle("hide",x!==v));$("outb").style.display=v==="vLogin"?"none":"block"}
+const gb=n=>(Math.round(n*100)/100)+" GB";
+async function loadMe(){
+  const d=await api("/api/me");
+  const left=Math.max(0,d.quota-d.used),pct=d.quota?Math.min(100,d.used/d.quota*100):0;
+  $("pname").textContent=d.plan||"باقتك";
+  $("left").textContent=gb(left);
+  $("barI").style.width=pct+"%";
+  $("usedTxt").textContent="مستهلك "+gb(d.used)+" من "+gb(d.quota);
+  $("usageCard").className="card"+(pct>=95?" crit":pct>=80?" warn":"");
+  $("exp").textContent=d.expiry||"-";
+  const days=d.expiry?Math.ceil((new Date(d.expiry+"T23:59:59")-new Date())/864e5):null;
+  $("days").textContent=days===null?"-":(days<0?"منتهي":days);
+  $("upd").textContent=d.updated?new Date(d.updated).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}):"-";
+  show("vMe");
+}
+async function loadAdmin(){
+  const d=await api("/api/admin/subs");
+  $("list").innerHTML=d.subs.map(s=>`<div class="card" style="text-align:right;padding:10px"><b dir="ltr">${s.username}</b> ${s.name||""}<div class="sub">${s.used}/${s.quota} GB - ${s.expiry||""} - ${s.has_pin?"له رقم سري":"بدون رقم سري"}</div></div>`).join("");
+  show("vAdmin");
+}
+async function enter(){
+  try{ if(role==="admin") await loadAdmin(); else await loadMe(); regPush(); }
+  catch(e){ if(e.status===401){tok="";role="";localStorage.clear();show("vLogin");} else {$("e1").textContent="مفيش اتصال بالإنترنت";show("vLogin");} }
+}
+$("go").onclick=async()=>{
+  $("e1").textContent="";
+  try{const d=await api("/api/login",{username:$("u").value.trim(),pin:$("p").value});tok=d.token;role=d.role;localStorage.tok=tok;localStorage.role=role;enter();}
+  catch(e){$("pinBox").classList.remove("hide");$("e1").textContent=e.status===429?"محاولات كتير، استنى شوية":"اسم المستخدم غلط (لو إنت المدير اكتب admin والرقم السري)"}
+};
+$("outb").onclick=()=>{tok="";role="";localStorage.clear();show("vLogin")};
+$("send").onclick=async()=>{
+  try{const d=await api("/api/admin/send",{to:$("to").value.trim(),title:$("mt").value,body:$("mb").value});$("e2").textContent="اتبعت لـ "+d.sent+" جهاز";}catch(e){$("e2").textContent="حصل خطأ"}
+};
+$("savepins").onclick=async()=>{
+  const pins=$("pins").value.split("\n").map(l=>l.split(":")).filter(a=>a.length>=2).map(a=>({username:a[0].trim(),pin:a.slice(1).join(":").trim()}));
+  try{const d=await api("/api/admin/pins",{pins});$("e3").textContent="اتحفظ "+d.saved;$("pins").value="";loadAdmin();}catch(e){$("e3").textContent="حصل خطأ"}
+};
+async function regPush(){
+  try{
+    const PN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
+    if(!PN) return;
+    let p=await PN.checkPermissions(); if(p.receive!=="granted") p=await PN.requestPermissions();
+    if(p.receive!=="granted") return;
+    PN.addListener("registration",t=>api("/api/push-token",{token:t.value}).catch(()=>{}));
+    await PN.register();
+  }catch(e){}
+}
+if(tok) enter(); else show("vLogin");
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+name = "net-usage-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "net-usage"
+database_id = "__D1_ID__"
