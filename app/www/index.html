@@ -9,7 +9,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f4f4f2;color:#1c1917;font-size:18px}
 header{background:#b91c1c;color:#fff;padding:14px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
-header h1{margin:0;font-size:24px;flex:1}
+header h1{margin:0;font-size:22px;flex:1;line-height:1.2}
 .logo{width:44px;height:44px;border-radius:50%;background:#fff}
 .out{border:0;border-radius:12px;background:#7f1d1d;color:#fff;font:inherit;padding:8px 12px;display:none}
 #splash{position:fixed;inset:0;z-index:99;background:#f4f7fa;display:flex;align-items:center;justify-content:center;animation:sfade .5s ease 1.6s forwards}
@@ -37,10 +37,10 @@ label{font-weight:700;color:#1f4e8c}
 </head>
 <body>
 <div id="splash"><img src="splash.png" alt=""></div>
-<header><img class="logo" src="logo.png" alt=""><h1 id="ttl">استهلاكي</h1><button class="out" id="outb">خروج</button></header>
+<header><img class="logo" src="logo.png" alt=""><h1 id="ttl">شبكة المهندس خالد<small style="display:block;font-size:14px;font-weight:400;opacity:.9">استهلاكي - متابعة الجيجات</small></h1><button class="out" id="outb">خروج</button></header>
 <main>
  <section id="vLogin">
-  <div class="card"><h2>سجّل دخولك</h2><div class="sub">ادخل باسم المستخدم بتاعك</div></div>
+  <div class="card"><h2>أهلا بيك في شبكة المهندس خالد</h2><div class="sub">ادخل باسم المستخدم بتاعك</div></div>
   <label>اسم المستخدم</label><input id="u" autocomplete="username" inputmode="text" dir="ltr">
   <div id="pinBox" class="hide"><label>الرقم السري</label><input id="p" type="password" autocomplete="current-password" dir="ltr"></div>
   <div class="err" id="e1"></div>

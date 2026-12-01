@@ -1,0 +1,10 @@
+{
+  "project_info": {"project_number": "194052649206", "project_id": "khaled-net-usage"},
+  "client": [{
+    "client_info": {"mobilesdk_app_id": "1:194052649206:android:e4d1f7643fa94acd97bcd7", "android_client_info": {"package_name": "com.khaled.netusage"}},
+    "oauth_client": [],
+    "api_key": [{"current_key": "AIzaSyBJaaWyb9tGE0GTvC_jOkHoY5QsL_aPBoA"}],
+    "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+  }],
+  "configuration_version": "1"
+}
