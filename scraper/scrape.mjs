@@ -21,7 +21,7 @@ const rows = await page.$$eval("table", (tables) => {
   return [...t.querySelectorAll("tbody tr")].map((tr) => {
     const c = [...tr.children];
     const g = (i) => (i >= 0 && c[i] ? c[i].innerText.replace(/\s+/g, " ").trim() : "");
-    const gbs = c[I.use] ? [...c[I.use].querySelectorAll("div")].map((d) => d.innerText).filter((x) => /GB/i.test(x)) : [];
+    const gbs = c[I.use] ? [...c[I.use].querySelectorAll("div")].filter((d) => !d.querySelector("div")).map((d) => d.innerText).filter((x) => /GB/i.test(x)) : [];
     return { name: g(I.name), username: g(I.user), expiry: g(I.exp), usedTxt: gbs[0] || "", quotaTxt: gbs[1] || "", online: g(I.last), plan: g(I.plan) };
   });
 });
