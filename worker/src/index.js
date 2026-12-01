@@ -8,8 +8,8 @@ async function hmac(secret, msg) {
   const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64u(await crypto.subtle.sign("HMAC", k, enc.encode(msg)));
 }
-async function mkToken(env, sub, role) {
-  const p = b64u(enc.encode(JSON.stringify({ sub, role, exp: Date.now() + 30 * 864e5 })));
+async function mkToken(env, sub, role, pv) {
+  const p = b64u(enc.encode(JSON.stringify({ sub, role, pv, exp: Date.now() + 30 * 864e5 })));
   return p + "." + (await hmac(env.SESSION_SECRET, p));
 }
 async function auth(env, req) {
@@ -21,6 +21,12 @@ async function auth(env, req) {
     return o.exp > Date.now() ? o : null;
   } catch { return null; }
 }
+async function pbk(env, pw, salt) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(env.PIN_SALT + "|" + pw), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 10000 }, k, 256));
+}
+const rnd = (n, al) => { const a = new Uint32Array(n); crypto.getRandomValues(a); return [...a].map((x) => al[x % al.length]).join(""); };
+const AL_PW = "abcdefghjkmnpqrstuvwxyz23456789";
 function eqs(a, b) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
 
 async function fcmToken(env) {
@@ -68,19 +74,19 @@ export default {
         if (at && at.n >= 8 && now - at.t < 15 * 60e3) return J({ error: "slow" }, 429);
         const ai = await env.DB.prepare("SELECT n,t FROM attempts WHERE k=?").bind(kip).first();
         if (ai && ai.n >= 40 && now - ai.t < 15 * 60e3) return J({ error: "slow" }, 429);
-        let ok = false, role = "user";
+        let ok = false, role = "user", sub = u, pv = "";
         if (u === "admin" && env.ADMIN_KEY && eqs(String(pin || ""), env.ADMIN_KEY)) { ok = true; role = "admin"; }
-        else {
-          const s = await env.DB.prepare("SELECT pin_hash FROM subs WHERE lower(username)=?").bind(u).first();
-          if (s && !s.pin_hash) ok = true;
-          else if (s && s.pin_hash && eqs(s.pin_hash, await sha(env.PIN_SALT + "|" + u + "|" + String(pin || "")))) ok = true;
+        else if (u && u !== "admin") {
+          const s = await env.DB.prepare("SELECT username,app_salt,app_hash FROM subs WHERE lower(app_user)=?").bind(u).first();
+          const h = await pbk(env, String(pin || "").slice(0, 64), s ? s.app_salt : "x");
+          if (s && s.app_hash && eqs(s.app_hash, h)) { ok = true; sub = String(s.username).toLowerCase(); pv = s.app_hash.slice(0, 12); }
         }
         if (!ok) {
           for (const kk of [k, kip]) await env.DB.prepare("INSERT INTO attempts(k,n,t) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN ?-t>900000 THEN 1 ELSE n+1 END,t=?").bind(kk, now, now, now).run();
           return J({ error: "bad" }, 401);
         }
         await env.DB.prepare("DELETE FROM attempts WHERE k=?").bind(k).run();
-        return J({ token: await mkToken(env, u, role), role });
+        return J({ token: await mkToken(env, sub, role, pv), role });
       }
       if (path === "/ingest" && req.method === "POST") {
         const t = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
@@ -112,6 +118,10 @@ export default {
       }
       const me = await auth(env, req);
       if (!me) return J({ error: "auth" }, 401);
+      if (me.role !== "admin") {
+        const cur = await env.DB.prepare("SELECT app_hash FROM subs WHERE lower(username)=?").bind(me.sub).first();
+        if (!cur || !cur.app_hash || me.pv !== cur.app_hash.slice(0, 12)) return J({ error: "auth" }, 401);
+      }
       if (path === "/api/me") {
         const s = await env.DB.prepare("SELECT plan,used,quota,expiry,updated FROM subs WHERE lower(username)=?").bind(me.sub).first();
         return s ? J(s) : J({ error: "none" }, 404);
@@ -124,19 +134,38 @@ export default {
       }
       if (me.role !== "admin") return J({ error: "forbidden" }, 403);
       if (path === "/api/admin/subs") {
-        const r = await env.DB.prepare("SELECT username,name,used,quota,expiry,pin_hash IS NOT NULL AS has_pin FROM subs ORDER BY expiry").all();
+        const r = await env.DB.prepare("SELECT username,name,used,quota,expiry,app_user,app_hash IS NOT NULL AS has_pw FROM subs ORDER BY expiry").all();
         return J({ subs: r.results });
       }
-      if (path === "/api/admin/pins" && req.method === "POST") {
-        const { pins } = await req.json();
-        let saved = 0;
-        for (const p of pins) {
-          const u = String(p.username).trim();
-          const h = await sha(env.PIN_SALT + "|" + u.toLowerCase() + "|" + String(p.pin));
-          const r = await env.DB.prepare("UPDATE subs SET pin_hash=? WHERE lower(username)=?").bind(h, u.toLowerCase()).run();
-          if (r.meta.changes) saved++;
+      if (path === "/api/admin/cred" && req.method === "POST") {
+        const b = await req.json();
+        const pu = String(b.username || "").trim().toLowerCase();
+        const row = await env.DB.prepare("SELECT username,app_user,app_hash FROM subs WHERE lower(username)=?").bind(pu).first();
+        if (!row) return J({ error: "nosub" }, 404);
+        let au = b.app_user !== undefined && String(b.app_user).trim() ? String(b.app_user).trim() : row.app_user;
+        let pw = b.password ? String(b.password) : "";
+        let generated = false;
+        if (b.reset || (!pw && !row.app_hash)) { pw = rnd(6, AL_PW); generated = true; }
+        if (!au) {
+          for (let t = 0; t < 30 && !au; t++) {
+            const c = "k" + rnd(4, "0123456789");
+            const x = await env.DB.prepare("SELECT 1 FROM subs WHERE lower(app_user)=?").bind(c).first();
+            if (!x) au = c;
+          }
+          if (!au) return J({ error: "gen" }, 500);
         }
-        return J({ saved });
+        if (!/^[A-Za-z0-9_.-]{3,20}$/.test(au) || au.toLowerCase() === "admin") return J({ error: "badname" }, 400);
+        if (pw && (pw.length < 4 || pw.length > 64)) return J({ error: "badpw" }, 400);
+        const dup = await env.DB.prepare("SELECT username FROM subs WHERE lower(app_user)=? AND lower(username)<>?").bind(au.toLowerCase(), pu).first();
+        if (dup) return J({ error: "dup" }, 409);
+        if (pw) {
+          const salt = rnd(16, "0123456789abcdef");
+          const h = await pbk(env, pw, salt);
+          await env.DB.prepare("UPDATE subs SET app_user=?,app_salt=?,app_hash=? WHERE lower(username)=?").bind(au, salt, h, pu).run();
+        } else {
+          await env.DB.prepare("UPDATE subs SET app_user=? WHERE lower(username)=?").bind(au, pu).run();
+        }
+        return J({ ok: true, app_user: au, password: generated ? pw : undefined });
       }
       if (path === "/api/admin/send" && req.method === "POST") {
         const { to, title, body } = await req.json();

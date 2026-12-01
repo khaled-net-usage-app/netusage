@@ -33,6 +33,8 @@ button.blue{background:#1f4e8c}
 .credit a{color:#15803d;font-weight:800;text-decoration:none}
 .hide{display:none}
 label{font-weight:700;color:#1f4e8c}
+#modal:not(.hide){display:flex}
+#modal.hide{display:none}
 </style>
 </head>
 <body>
@@ -40,9 +42,9 @@ label{font-weight:700;color:#1f4e8c}
 <header><img class="logo" src="logo.png" alt=""><h1 id="ttl">شبكة المهندس خالد<small style="display:block;font-size:14px;font-weight:400;opacity:.9">استهلاكي - متابعة الجيجات</small></h1><button class="out" id="outb">خروج</button></header>
 <main>
  <section id="vLogin">
-  <div class="card"><h2>أهلا بيك في شبكة المهندس خالد</h2><div class="sub">ادخل باسم المستخدم بتاعك</div></div>
+  <div class="card"><h2>أهلا بيك في شبكة المهندس خالد</h2><div class="sub">ادخل باسم المستخدم والرقم السري اللي اتسلمولك</div></div>
   <label>اسم المستخدم</label><input id="u" autocomplete="username" inputmode="text" dir="ltr">
-  <div id="pinBox" class="hide"><label>الرقم السري</label><input id="p" type="password" autocomplete="current-password" dir="ltr"></div>
+  <div id="pinBox"><label>الرقم السري</label><input id="p" type="password" autocomplete="current-password" dir="ltr"></div>
   <div class="err" id="e1"></div>
   <button class="big" id="go">دخول</button>
  </section>
@@ -65,12 +67,24 @@ label{font-weight:700;color:#1f4e8c}
   <label>الرسالة</label><textarea id="mb" rows="3"></textarea>
   <button class="big" id="send">ابعت</button>
   <div class="err" id="e2"></div>
-  <div class="card"><h2>الأرقام السرية</h2><div class="sub">سطر لكل زبون: اسم المستخدم : الرقم السري</div></div>
-  <textarea id="pins" rows="6" dir="ltr" placeholder="0777:1234"></textarea>
-  <button class="big blue" id="savepins">احفظ</button>
+  <div class="card"><h2>حسابات الزبائن</h2><div class="sub">لكل زبون اسم مستخدم ورقم سري من اختيارك. الزبون بيدخل بيهم بس.</div></div>
+  <button class="big blue" id="genall">اعمل حسابات لكل اللي ملهمش (تلقائي)</button>
+  <label>إضافة جماعية - سطر لكل زبون: اسم المشترك في اللوحة : اسم المستخدم الجديد : الرقم السري</label>
+  <textarea id="bulk" rows="5" dir="ltr" placeholder="0777 : ahmed1 : 4821"></textarea>
+  <button class="big blue" id="bulkgo">احفظ الإضافة الجماعية</button>
   <div class="err" id="e3"></div>
-  <div class="card"><h2>الزبائن</h2></div>
+  <textarea id="outl" rows="6" dir="ltr" class="hide" readonly></textarea>
+  <button class="big hide" id="copyl">نسخ القائمة</button>
   <div id="list"></div>
+  <div id="modal" class="hide" style="position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;z-index:50"><div class="card" style="width:88%;max-width:360px;text-align:right">
+   <h2 id="mtitle"></h2>
+   <label>اسم المستخدم للتطبيق</label><input id="m_u" dir="ltr" autocapitalize="off">
+   <label>الرقم السري (سيبه فاضي عشان ما يتغيرش)</label><input id="m_p" dir="ltr">
+   <div class="err" id="m_e"></div>
+   <button class="big" id="m_save">احفظ</button>
+   <button class="big blue" id="m_reset">رقم سري جديد تلقائي</button>
+   <button class="big" id="m_close" style="background:#666">إغلاق</button>
+  </div></div>
  </section>
 </main>
 <div class="credit">تصميم المهندس خالد<br><a href="tel:01018801968" dir="ltr">01018801968</a></div>
@@ -100,11 +114,34 @@ async function loadMe(){
   $("upd").textContent=d.updated?new Date(d.updated).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}):"-";
   show("vMe");
 }
+let SUBS=[],cur=null;
 async function loadAdmin(){
-  const d=await api("/api/admin/subs");
-  $("list").innerHTML=d.subs.map(s=>`<div class="card" style="text-align:right;padding:10px"><b dir="ltr">${s.username}</b> ${s.name||""}<div class="sub">${s.used}/${s.quota} GB - ${s.expiry||""} - ${s.has_pin?"له رقم سري":"بدون رقم سري"}</div></div>`).join("");
+  const d=await api("/api/admin/subs");SUBS=d.subs;
+  $("list").innerHTML=d.subs.map((s,i)=>`<div class="card" style="text-align:right;padding:10px"><b dir="ltr">${esc(s.username)}</b> ${esc(s.name||"")}<div class="sub">${s.used}/${s.quota} GB - ${esc(s.expiry||"")}</div><div class="sub" dir="ltr" style="text-align:right">${s.has_pw?"app: "+esc(s.app_user):"no app account"}</div><button class="big blue" style="margin-top:6px;padding:8px" data-i="${i}">${s.has_pw?"تعديل / إعادة تعيين":"إنشاء حساب"}</button></div>`).join("");
+  document.querySelectorAll("#list button[data-i]").forEach(b=>b.onclick=()=>openM(+b.dataset.i));
   show("vAdmin");
 }
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function openM(i){cur=SUBS[i];$("mtitle").textContent=cur.name||cur.username;$("m_u").value=cur.app_user||"";$("m_p").value="";$("m_e").textContent="";$("modal").classList.remove("hide")}
+$("m_close").onclick=()=>$("modal").classList.add("hide");
+const ERR={dup:"اسم المستخدم ده متاخد",badname:"الاسم 3 لـ 20 حرف إنجليزي أو أرقام",badpw:"الرقم السري 4 حروف على الأقل",nosub:"مش لاقي الزبون"};
+async function saveCred(body){try{return await api("/api/admin/cred",body)}catch(e){let m="حصل خطأ";try{}catch(_){}throw Object.assign(e,{ar:ERR[e.message]||m})}}
+$("m_save").onclick=async()=>{try{const r=await saveCred({username:cur.username,app_user:$("m_u").value.trim(),password:$("m_p").value});$("m_e").style.color="#15803d";$("m_e").textContent="اتحفظ: "+r.app_user;await loadAdmin()}catch(e){$("m_e").style.color="";$("m_e").textContent=e.ar||"حصل خطأ"}};
+$("m_reset").onclick=async()=>{try{const r=await saveCred({username:cur.username,app_user:$("m_u").value.trim(),reset:true});$("m_e").style.color="#15803d";$("m_e").textContent="المستخدم: "+r.app_user+"  الرقم السري: "+r.password;await loadAdmin()}catch(e){$("m_e").style.color="";$("m_e").textContent=e.ar||"حصل خطأ"}};
+function showOut(lines){const o=$("outl");o.value=lines.join("\n");o.classList.remove("hide");$("copyl").classList.remove("hide")}
+$("copyl").onclick=()=>{const o=$("outl");o.select();try{navigator.clipboard.writeText(o.value)}catch(e){document.execCommand("copy")}$("e3").textContent="اتنسخت"};
+$("genall").onclick=async()=>{
+  const todo=SUBS.filter(s=>!s.has_pw);if(!todo.length){$("e3").textContent="كلهم ليهم حسابات";return}
+  const out=[];let n=0;$("e3").textContent="جاري...";
+  for(const s of todo){try{const r=await saveCred({username:s.username,reset:true});out.push((s.name||s.username)+" | "+r.app_user+" | "+r.password);n++}catch(e){out.push((s.name||s.username)+" | خطأ")}}
+  showOut(out);$("e3").textContent="اتعمل "+n+" حساب - انسخ القائمة وابعتها للزبائن";loadAdmin();
+};
+$("bulkgo").onclick=async()=>{
+  const ls=$("bulk").value.split("\n").map(l=>l.split(":").map(x=>x.trim())).filter(a=>a.length>=3&&a[0]);
+  let n=0;const bad=[];$("e3").textContent="جاري...";
+  for(const a of ls){try{await saveCred({username:a[0],app_user:a[1],password:a.slice(2).join(":")});n++}catch(e){bad.push(a[0]+" - "+(e.ar||"خطأ"))}}
+  $("e3").textContent="اتحفظ "+n+(bad.length?" - مشاكل: "+bad.join("، "):"");if(!bad.length)$("bulk").value="";loadAdmin();
+};
 async function enter(){
   try{ if(role==="admin") await loadAdmin(); else await loadMe(); regPush(); }
   catch(e){ if(e.status===401){tok="";role="";localStorage.clear();show("vLogin");} else {$("e1").textContent="مفيش اتصال بالإنترنت";show("vLogin");} }
@@ -112,15 +149,11 @@ async function enter(){
 $("go").onclick=async()=>{
   $("e1").textContent="";
   try{const d=await api("/api/login",{username:$("u").value.trim(),pin:$("p").value});tok=d.token;role=d.role;localStorage.tok=tok;localStorage.role=role;enter();}
-  catch(e){$("pinBox").classList.remove("hide");$("e1").textContent=e.status===429?"محاولات كتير، استنى شوية":"اسم المستخدم غلط (لو إنت المدير اكتب admin والرقم السري)"}
+  catch(e){$("e1").textContent=e.status===429?"محاولات كتير، استنى شوية":"اسم المستخدم أو الرقم السري غلط"}
 };
 $("outb").onclick=()=>{tok="";role="";localStorage.clear();show("vLogin")};
 $("send").onclick=async()=>{
   try{const d=await api("/api/admin/send",{to:$("to").value.trim(),title:$("mt").value,body:$("mb").value});$("e2").textContent="اتبعت لـ "+d.sent+" جهاز";}catch(e){$("e2").textContent="حصل خطأ"}
-};
-$("savepins").onclick=async()=>{
-  const pins=$("pins").value.split("\n").map(l=>l.split(":")).filter(a=>a.length>=2).map(a=>({username:a[0].trim(),pin:a.slice(1).join(":").trim()}));
-  try{const d=await api("/api/admin/pins",{pins});$("e3").textContent="اتحفظ "+d.saved;$("pins").value="";loadAdmin();}catch(e){$("e3").textContent="حصل خطأ"}
 };
 async function regPush(){
   try{
