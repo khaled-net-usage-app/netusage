@@ -28,10 +28,10 @@ jobs:
           echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > ks.jks
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/zipalign -p -f 4 app/android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-          $BT/apksigner sign --ks ks.jks --ks-pass pass:"${{ secrets.KEYSTORE_PASS }}" --out wasalni-usage.apk aligned.apk
+          $BT/apksigner sign --ks ks.jks --ks-pass pass:"${{ secrets.KEYSTORE_PASS }}" --out estihlaki.apk aligned.apk
           rm ks.jks
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: wasalni-usage.apk }
+        with: { name: apk, path: estihlaki.apk }
       - name: Release
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "v${{ github.run_number }}" wasalni-usage.apk --title "النسخة ${{ github.run_number }}" --notes "تطبيق استهلاكي"
+        run: gh release create "v${{ github.run_number }}" estihlaki.apk --title "النسخة ${{ github.run_number }}" --notes "تطبيق استهلاكي"
