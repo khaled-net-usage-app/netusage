@@ -70,7 +70,7 @@ label{font-weight:700;color:#1f4e8c}
   <div class="card"><h2>حسابات الزبائن</h2><div class="sub">لكل زبون اسم مستخدم ورقم سري من اختيارك. الزبون بيدخل بيهم بس.</div></div>
   <button class="big blue" id="genall">اعمل حسابات لكل اللي ملهمش (تلقائي)</button>
   <label>إضافة جماعية - سطر لكل زبون: اسم المشترك في اللوحة : اسم المستخدم الجديد : الرقم السري</label>
-  <textarea id="bulk" rows="5" dir="ltr" placeholder="0777 : ahmed1 : 4821"></textarea>
+  <textarea id="bulk" rows="5" dir="ltr" placeholder="0777 : ahmed1 : 482193"></textarea>
   <button class="big blue" id="bulkgo">احفظ الإضافة الجماعية</button>
   <div class="err" id="e3"></div>
   <textarea id="outl" rows="6" dir="ltr" class="hide" readonly></textarea>
@@ -124,7 +124,7 @@ async function loadAdmin(){
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function openM(i){cur=SUBS[i];$("mtitle").textContent=cur.name||cur.username;$("m_u").value=cur.app_user||"";$("m_p").value="";$("m_e").textContent="";$("modal").classList.remove("hide")}
 $("m_close").onclick=()=>$("modal").classList.add("hide");
-const ERR={dup:"اسم المستخدم ده متاخد",badname:"الاسم 3 لـ 20 حرف إنجليزي أو أرقام",badpw:"الرقم السري 4 حروف على الأقل",nosub:"مش لاقي الزبون"};
+const ERR={dup:"اسم المستخدم ده متاخد",badname:"الاسم 3 لـ 20 حرف إنجليزي أو أرقام",badpw:"الرقم السري 6 حروف أو أرقام على الأقل",nosub:"مش لاقي الزبون"};
 async function saveCred(body){try{return await api("/api/admin/cred",body)}catch(e){let m="حصل خطأ";try{}catch(_){}throw Object.assign(e,{ar:ERR[e.message]||m})}}
 $("m_save").onclick=async()=>{try{const r=await saveCred({username:cur.username,app_user:$("m_u").value.trim(),password:$("m_p").value});$("m_e").style.color="#15803d";$("m_e").textContent="اتحفظ: "+r.app_user;await loadAdmin()}catch(e){$("m_e").style.color="";$("m_e").textContent=e.ar||"حصل خطأ"}};
 $("m_reset").onclick=async()=>{try{const r=await saveCred({username:cur.username,app_user:$("m_u").value.trim(),reset:true});$("m_e").style.color="#15803d";$("m_e").textContent="المستخدم: "+r.app_user+"  الرقم السري: "+r.password;await loadAdmin()}catch(e){$("m_e").style.color="";$("m_e").textContent=e.ar||"حصل خطأ"}};

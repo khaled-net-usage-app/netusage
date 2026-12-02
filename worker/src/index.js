@@ -145,7 +145,7 @@ export default {
         let au = b.app_user !== undefined && String(b.app_user).trim() ? String(b.app_user).trim() : row.app_user;
         let pw = b.password ? String(b.password) : "";
         let generated = false;
-        if (b.reset || (!pw && !row.app_hash)) { pw = rnd(6, AL_PW); generated = true; }
+        if (b.reset || (!pw && !row.app_hash)) { pw = rnd(8, AL_PW); generated = true; }
         if (!au) {
           for (let t = 0; t < 30 && !au; t++) {
             const c = "k" + rnd(4, "0123456789");
@@ -155,7 +155,7 @@ export default {
           if (!au) return J({ error: "gen" }, 500);
         }
         if (!/^[A-Za-z0-9_.-]{3,20}$/.test(au) || au.toLowerCase() === "admin") return J({ error: "badname" }, 400);
-        if (pw && (pw.length < 4 || pw.length > 64)) return J({ error: "badpw" }, 400);
+        if (pw && (pw.length < 6 || pw.length > 64)) return J({ error: "badpw" }, 400);
         const dup = await env.DB.prepare("SELECT username FROM subs WHERE lower(app_user)=? AND lower(username)<>?").bind(au.toLowerCase(), pu).first();
         if (dup) return J({ error: "dup" }, 409);
         if (pw) {
